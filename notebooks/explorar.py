@@ -34,16 +34,26 @@ def _():
     import omnisus as sus
     from omnisus.lake.locking import WriterBusyError
 
-    return Path, WriterBusyError, date, io, json, mo, os, pl, shutil, sus, tempfile, xlsxwriter
+    return (
+        Path,
+        WriterBusyError,
+        date,
+        io,
+        json,
+        mo,
+        os,
+        pl,
+        shutil,
+        sus,
+        tempfile,
+        xlsxwriter,
+    )
 
 
-@app.cell
-def _():
-    def numero(valor, casas=0):
-        """`valor` como se escreve em português: 3.246 linhas, 23,5 GiB."""
-        return f"{valor:,.{casas}f}".translate(str.maketrans(",.", ".,"))
-
-    return (numero,)
+@app.function
+def numero(valor, casas=0):
+    """`valor` como se escreve em português: 3.246 linhas, 23,5 GiB."""
+    return f"{valor:,.{casas}f}".translate(str.maketrans(",.", ".,"))
 
 
 @app.cell(hide_code=True)
@@ -193,11 +203,29 @@ def _(base_nova, date, mo, sus):
         justify="start",
         wrap=True,
     )
-    return anos_novos, importar, mensal, meses_novos, por_uf, substituir, ufs_novas
+    return (
+        anos_novos,
+        importar,
+        mensal,
+        meses_novos,
+        por_uf,
+        substituir,
+        ufs_novas,
+    )
 
 
 @app.cell
-def _(Path, anos_novos, base_nova, mensal, meses_novos, por_uf, sus, tempfile, ufs_novas):
+def _(
+    Path,
+    anos_novos,
+    base_nova,
+    mensal,
+    meses_novos,
+    por_uf,
+    sus,
+    tempfile,
+    ufs_novas,
+):
     escopos_novos = sus.scopes_for(
         base_nova.value,
         years=sorted(anos_novos.value),
@@ -209,7 +237,16 @@ def _(Path, anos_novos, base_nova, mensal, meses_novos, por_uf, sus, tempfile, u
 
 
 @app.cell
-def _(diretorio, escopos_novos, importar, mo, numero, shutil, substituir, temporaria, versao):
+def _(
+    diretorio,
+    escopos_novos,
+    importar,
+    mo,
+    shutil,
+    substituir,
+    temporaria,
+    versao,
+):
     versao()  # mede o disco de novo depois de cada importação
 
     def _livre(pasta):
@@ -389,7 +426,7 @@ def _(
     _ultima = (_aviso, "danger" if parada else "warn", importacao, relatorio)
     guardar_ultima(_ultima)
     _mostrar(_ultima)
-    return importacao, parada, relatorio
+    return
 
 
 @app.cell(hide_code=True)
@@ -682,7 +719,7 @@ def _(esquemas, io, pl, sus, xlsxwriter):
 
 
 @app.cell
-def _(brutas, dicionarios, escolhidas, mo, numero, projecoes, rotulos, sus, totais):
+def _(brutas, dicionarios, escolhidas, mo, projecoes, rotulos, sus, totais):
     amostras = {
         _base: sus.label(_base, _bruta) if rotulos.value else _bruta
         for _base, _bruta in brutas.items()
@@ -734,7 +771,7 @@ def _(brutas, dicionarios, escolhidas, mo, numero, projecoes, rotulos, sus, tota
             for _base, _amostra in amostras.items()
         }
     )
-    return (amostras,)
+    return
 
 
 @app.cell(hide_code=True)
@@ -784,7 +821,7 @@ def _(base_perfil, coluna_perfil, con, filtros, sus):
         ).pl(),
     )
     perfil
-    return (perfil,)
+    return
 
 
 @app.cell(hide_code=True)
@@ -804,9 +841,9 @@ def _(base_perfil, con, mo):
         f"""
         SELECT * FROM lake.{base_perfil.value} LIMIT 100
         """,
-        engine=con,
+        engine=con
     )
-    return (consulta,)
+    return
 
 
 @app.cell(hide_code=True)
@@ -838,7 +875,7 @@ def _(escolhidas, mo, snapshot, sus):
         if citacoes
         else mo.md("Nenhum escopo escolhido para citar.")
     )
-    return (citacoes,)
+    return
 
 
 if __name__ == "__main__":
