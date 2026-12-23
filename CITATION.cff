@@ -27,6 +27,7 @@ url: "https://raphaelfh.github.io/omnisus/"
 license: MIT
 keywords:
   - datasus
+  - public data
   - ducklake
   - duckdb
   - brazil
