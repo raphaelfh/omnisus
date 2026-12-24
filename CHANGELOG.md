@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.51 — 2026-12-24
 
 ### Research
 

@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = [
 #     "marimo>=0.25.1,<0.26",
-#     "omnisus==0.5.5",
+#     "omnisus==0.5.51",
 #     "polars>=1.44.2,<2.0",
 # ]
 # ///
