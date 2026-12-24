@@ -16,9 +16,10 @@
 - `consultar()` now trims leading/trailing DBF spaces when matching `filters=`
   (preserving leading zeroes and case), projects dictionary columns absent from
   the imported DBF files as `NULL` (with filters on absent columns returning
-  empty results instead of raising `BinderException`), and rejects `ufs=` on
-  national FTP datasets before contacting the server. A script that passed
-  `ufs=` to a national dataset now gets a `ValueError`; omit `ufs=` there.
+  empty results instead of raising `BinderException`).
+- **Breaking:** `consultar()` rejects `ufs=` on national FTP datasets before
+  contacting the server. Omit `ufs=` when querying a national dataset to avoid
+  a `ValueError`.
 - `notebooks/catalogo.ipynb` now displays results for both single-dataset and
   multi-dataset catalog queries.
 
