@@ -49,16 +49,16 @@ uv build --wheel --sdist --out-dir dist
 
 ### Choosing the version
 
-The version rises slowly, one patch at a time.
-
-- The next release is the next patch (`0.5.1` → `0.5.2`), also when it carries a
-  breaking change. Mark that entry `**Breaking:**` in the CHANGELOG and say there
-  what a user of the previous version must do.
-- A new minor (`0.5.x` → `0.6.0`) is for a large change only, and a new major the
-  same. Either needs the maintainer's explicit yes in the release PR; without it
-  the PR proposes a patch. Never skip a number.
-- A merged pull request is not a release. Changes wait under `## Unreleased` until
-  the maintainer asks for a release, and one release carries all of them.
+- Use three components for focused releases. The next patch after `0.5.5`
+  is `0.5.51`, followed by `0.5.52`, `0.5.53`, and so on. Each component is
+  an integer, so later releases must stay above `0.5.51`.
+  [Python packaging version ordering](https://packaging.python.org/en/latest/specifications/version-specifiers/#final-releases)
+- A new minor (`0.5.x` → `0.6.0`) or major is for a large change and needs
+  the maintainer's explicit approval in the release PR.
+- Mark any breaking change `**Breaking:**` in the CHANGELOG and explain what
+  users of the previous version must do.
+- Cut a release when its changes are ready and the maintainer asks to publish.
+  The release includes the changes under `## Unreleased` at the tagged commit.
 
 ### Procedure
 
@@ -79,10 +79,8 @@ so the tag comes before the merge:
    `docs/datasets.md` (`uv run python scripts/gen_datasets_doc.py`): it names the
    version and links the dictionaries at the `v<version>` tag, so its `--check` fails
    until you do.
-2. When the checks pass (run them locally; pull requests have no automatic run, and
-   `test.yml` is dispatched by hand on the branch for the Windows and wheel-only
-   gates) and the release is authorized, tag the PR's head commit
-   and push only the tag:
+2. After the local checks in `AGENTS.md` pass and the maintainer authorizes the
+   release, tag the PR's head commit and push only the tag:
 
    ```bash
    git tag -a v<version> -m "omnisus <version>" <head-sha>
