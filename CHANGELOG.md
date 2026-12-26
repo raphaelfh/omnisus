@@ -179,6 +179,12 @@
 - `evidence/2026-12-06-def-linha-x/` re-measured after integrating #325–#342: 432 bound
   fields, 344 by an `X` line and 4 by an `x` line (474 rows in `vinculos.csv`).
 
+### Tests
+
+- `tests/fixtures/dbc/sim_dofet_br_2014_excerpt.dbc` (#321): the first 5 records of DOFET14,
+  with `CRM` and `MEDICO` blanked, so a test can see both columns in the header of a real
+  2014–2018 file. Every other byte is as published.
+
 ### Notebooks
 
 - `notebooks/tuberculose_colab.ipynb`: a didactic Colab notebook, in Portuguese, that
