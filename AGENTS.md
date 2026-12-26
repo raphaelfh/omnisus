@@ -70,6 +70,8 @@ creation. Report skips separately if the server is unavailable.
 
 **Always**
 - Use the terms of `CONTEXT.md` in code, tests and issues.
+- Follow `RELEASE.md` when choosing a version, preparing a release PR, or
+  deploying docs (focused patches increment as `0.5.51` → `0.5.52` → `0.5.53`).
 - Cite a new fact's evidence: a row in `tests/fixtures/FIXTURES.md`, a document in
   `src/omnisus/data/dicionarios/sources/registry.json`, or a file in `evidence/` that
   records the SHA-256 of what it read and that something cites.
@@ -82,6 +84,7 @@ creation. Report skips separately if the server is unavailable.
 
 **Ask first**
 - A change that contradicts an ADR in `docs/decisions/`; name the ADR.
+- Tagging or publishing a release, or bumping a minor/major version (`RELEASE.md`).
 
 **Never commit** (this repository and its history are public; check
 `git diff --cached` before every commit):
