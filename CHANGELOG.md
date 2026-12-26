@@ -179,6 +179,14 @@
 - `evidence/2026-12-06-def-linha-x/` re-measured after integrating #325–#342: 432 bound
   fields, 344 by an `X` line and 4 by an `x` line (474 rows in `vinculos.csv`).
 
+### Auxiliary tables
+
+- `scripts/build_bootstrap_zip.py`: the docstring of `NEW_MUNICIPALITIES` states the rule
+  decided in #180: a municipality CADMUN lacks enters when a file read of the SIH, SIM or SINASC
+  writes it. `510183` Boa Esperança do Norte (MT) stays out: DOMT2024 and DNMT2024 do not write
+  it (`evidence/2026-12-16-sim-sinasc-mt-2024-510183/`), nor do the three RD months read before.
+  The packaged zip is unchanged.
+
 ### Notebooks
 
 - `notebooks/tuberculose_colab.ipynb`: a didactic Colab notebook, in Portuguese, that
