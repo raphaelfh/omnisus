@@ -17,6 +17,13 @@
   `omnisus lake update-auxiliares` on an existing lake to refresh its auxiliary
   tables (`evidence/2026-12-24-cbo-ocupacoes/`, #346).
 
+### Notebooks
+
+- `linkage.py` reads a lake that already has its tables, without asking the server:
+  pass its target in `--lake` or `$OMNISUS_LINKAGE_LAKE` (#361). Section 4.8 says that
+  there is nothing to compare, instead of stopping, when the run has fewer than two SIA
+  families. Section 4.9 skips SIM → RAAS, instead of stopping, when the run has no RAAS.
+
 ### Dictionaries
 
 - Registered the December 2026 edition of `TAB_SIA.zip` (`sia-tab-66918dc697a1`).

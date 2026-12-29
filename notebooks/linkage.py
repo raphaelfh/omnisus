@@ -1971,9 +1971,11 @@ def _(
         ("BPA-I", pessoas_sia) if pessoas_sia is not None else ("RAAS psicossocial", pessoas_ps)
     )
     _nome = f"SIA: CNS em outra família → CNS do {_nome_ref}"
-    if _ref is None:
-        resumo_cns = nao_executado(_nome, "BPA-I e RAAS puladas")
-        saida_cns = mo.md("Sem família de referência nesta execução.")
+    # A outra família: uma APAC ou, com o BPA-I de referência, a RAAS.
+    _tem_outra = bool(pessoas_apac) or (pessoas_sia is not None and pessoas_ps is not None)
+    if _ref is None or not _tem_outra:
+        resumo_cns = nao_executado(_nome, "menos de duas famílias do SIA")
+        saida_cns = mo.md("Menos de duas famílias do SIA nesta execução: nada a comparar.")
     else:
 
         def _uma_linha_por_cns(pessoas):
@@ -2096,7 +2098,7 @@ def _(
     ]
     resumos_sia_sim_sih, _saidas = [], []
     for _nome, _a, _b, _condicao, _texto in _ligacoes:
-        if _a is None:
+        if _a is None or _b is None:
             resumos_sia_sim_sih.append(nao_executado(_nome, "base pulada ou não publicada"))
             continue
         _pares, _passos = ligar_em_passos(_a, _b, [["nasc", "sexo", "mun"]])
