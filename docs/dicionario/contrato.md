@@ -93,7 +93,9 @@ fixture de `tests/fixtures/FIXTURES.md`) e os rótulos foram lidos num CNV que r
 valor composto, não o código sozinho. A afirmação fica sempre `unreviewed`, com
 `reviewer: null`, e o campo traz um issue `*-sem-tabela` aberto que diz de onde vem cada
 rótulo. É o caso de `cod_idade` no RD e no RJ do SIH (`IDADEDET.CNV` rotula a unidade
-junto com a quantidade).
+junto com a quantidade). `sexopac` no BPA-I usa o mesmo método por outro motivo: nenhum DEF
+lê o arquivo, e os rótulos são os do `SEXO.CNV`, que as outras famílias do SIA usam e que
+foram conferidos pelo CNS cifrado das mesmas pessoas (issue `bpai-sem-def`, aberta).
 
 `method: cnv-read` marca um mapa de códigos mantido à mão a partir de um CNV oficial e de
 outra fonte registrada, quando o mapa do campo não é só o do CNV: falta ao CNV um código

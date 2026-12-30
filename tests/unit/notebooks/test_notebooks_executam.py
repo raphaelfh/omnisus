@@ -15,8 +15,8 @@ When the server lists no file for the scope, each notebook says so at discovery 
 stops before `sus.load`.
 
 Left out: `ibge_populacao.py` reads the IBGE API and `medicamentos.py` the Hórus
-stock API, which have no committed response; `linkage.py` needs about thirty
-tables. `medicamentos.py` runs only in the stop at discovery, with the Hórus cell
+stock API, which have no committed response; `linkage.py` runs whole in
+`test_linkage.py`, on four files that link. `medicamentos.py` runs only in the stop at discovery, with the Hórus cell
 stopped. `test_notebooks_abrem_offline.py` still opens all of them.
 """
 

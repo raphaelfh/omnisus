@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+import omnisus as sus
+
 LINKAGE = Path(__file__).resolve().parents[3] / "notebooks" / "linkage.py"
 
 
@@ -13,24 +15,36 @@ def test_linkage_labels_er_errors_with_odb_label():
     assert 'columns=["co_erro"]' in texto
 
 
-def _rodar(monkeypatch, tmp_path, fonte, servidos):
+def _rodar(monkeypatch, tmp_path, fonte, servidos, lake=None):
     """Run the notebook text ``fonte`` with EXECUTAR on, the server listing only
-    ``servidos`` (dataset -> {scope: bytes}). Returns the outputs as plain text, the
-    defs and the downloaded paths."""
+    ``servidos`` (dataset -> {scope: bytes}). With ``servidos=None`` the server is out:
+    any listing or download fails the test. ``lake`` is the notebook's ``--lake``.
+    Returns the outputs as plain text, the defs and the downloaded paths."""
     import importlib.util
     import sys
 
     from tests.support import fake_datasus
 
     runner = sys.modules["omnisus.sources.datasus_ftp._runner"]
-    listagens, baixados = {}, []
-    for dataset, payloads in servidos.items():
-        baixados.append(fake_datasus.serve(monkeypatch, dataset, payloads))
-        listagens[dataset] = runner.list_sources
+    baixados = []
+    if servidos is None:
 
-    def listagem(d, **kw):
-        nome = getattr(d, "name", d)
-        return listagens[nome](d, **kw) if nome in listagens else {}
+        def listagem(d, **_kw):
+            raise AssertionError(f"the notebook asked the server for {getattr(d, 'name', d)}")
+
+        async def baixar(entrada, **_kw):
+            raise AssertionError(f"the notebook downloaded {entrada.path}")
+
+        monkeypatch.setattr(runner, "fetch_dbc_bytes", baixar)
+    else:
+        baixados = fake_datasus.serve_many(
+            monkeypatch, [(base, arquivos, "final") for base, arquivos in servidos.items()]
+        )
+        listar = runner.list_sources
+
+        def listagem(d, **kw):
+            d = sus.resolve(d) if isinstance(d, str) else d
+            return listar(d, **kw) if d.name in servidos else {}
 
     for alvo in (
         "omnisus.sources.datasus_ftp._runner.list_sources",
@@ -39,8 +53,10 @@ def _rodar(monkeypatch, tmp_path, fonte, servidos):
     ):
         monkeypatch.setattr(alvo, listagem)
     monkeypatch.setenv("OMNISUS_DATA_DIR", str(tmp_path / "lake"))
+    monkeypatch.delenv("OMNISUS_LINKAGE_LAKE", raising=False)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["linkage.py", "--executar", "true"])
+    argumentos = ["linkage.py", "--executar", "true"]
+    monkeypatch.setattr(sys, "argv", argumentos + (["--lake", lake] if lake else []))
     caminho = tmp_path / "linkage.py"
     caminho.write_text(fonte, encoding="utf-8")
     spec = importlib.util.spec_from_file_location("notebook_linkage", caminho)
@@ -48,7 +64,7 @@ def _rodar(monkeypatch, tmp_path, fonte, servidos):
     spec.loader.exec_module(module)
     outputs, defs = module.app.run()
     html = " ".join(str(getattr(o, "text", o)) for o in outputs if o is not None)
-    return re.sub(r"<[^>]+>", "", html), defs, [path for lista in baixados for path in lista]
+    return re.sub(r"<[^>]+>", "", html), defs, baixados
 
 
 def test_linkage_names_the_required_bases_it_cannot_find(monkeypatch, tmp_path, dbc_fixture):
@@ -90,6 +106,77 @@ def test_linkage_refuses_to_skip_a_required_base(monkeypatch, tmp_path, dbc_fixt
     assert "Faltam: sinasc_nascidos_vivos." in texto
     assert "verificacoes" not in defs
     assert baixados == []
+
+
+def test_linkage_names_the_required_bases_missing_from_the_lake(
+    monkeypatch, tmp_path, dbc_fixture
+):
+    """#361: with ``--lake``, the notebook looks for its bases in that lake, without the
+    server, and says "no lake": the lake has SIM RR 2022 (DORR2022.dbc) and nothing else."""
+    from tests.support import fake_datasus
+
+    from omnisus.sources._base import ScopeKey
+
+    alvo = f"ducklake:{tmp_path / 'carregado' / 'omnisus.ducklake'}"
+    sim = {ScopeKey(uf="RR", ano=2022): dbc_fixture("sim_rr_2022_mini").read_bytes()}
+    fake_datasus.serve(monkeypatch, "sim_obitos", sim)
+    sus.load("sim_obitos", years=[2022], ufs=["RR"], target=alvo)
+
+    texto, defs, _ = _rodar(
+        monkeypatch, tmp_path, LINKAGE.read_text(encoding="utf-8"), None, lake=alvo
+    )
+
+    assert "Faltam no lake: sinasc_nascidos_vivos, sih_aih_reduzida." in texto
+    assert "verificacoes" not in defs
+
+
+def test_linkage_finds_the_same_pairs_from_the_server_and_from_the_lake(
+    monkeypatch, tmp_path, dbc_fixture
+):
+    """#361: the whole notebook runs on real files of RR 2022 that link: SIM (DORR2022),
+    SINASC (DNRR2022), SIH RD (RDRR2212) and BPA-I (BIRR2201). The first run downloads them;
+    the second reads the lake the first one wrote, with the server out, writes nothing in
+    it, and every pass of the cascades finds the same pairs."""
+    from omnisus.sources._base import ScopeKey
+
+    ano = ScopeKey(uf="RR", ano=2022)
+    servidos = {
+        "sim_obitos": {ano: dbc_fixture("sim_rr_2022_mini").read_bytes()},
+        "sinasc_nascidos_vivos": {ano: dbc_fixture("sinasc_rr_2022_mini").read_bytes()},
+        "sih_aih_reduzida": {
+            ScopeKey(uf="RR", ano=2022, mes=12): dbc_fixture("sih_rd_rr_2022_12_mini").read_bytes()
+        },
+        "sia_bpa_individualizado": {
+            ScopeKey(uf="RR", ano=2022, mes=1): dbc_fixture("sia_bi_rr_2022_01_mini").read_bytes()
+        },
+    }
+    fonte = LINKAGE.read_text(encoding="utf-8")
+    com_servidor, sem_servidor = tmp_path / "com_servidor", tmp_path / "sem_servidor"
+    com_servidor.mkdir()
+    sem_servidor.mkdir()
+
+    _, baixou, baixados = _rodar(monkeypatch, com_servidor, fonte, servidos)
+    assert len(baixados) == 4
+
+    lake = f"ducklake:{com_servidor / 'lake' / 'omnisus.ducklake'}"
+    with sus.LakeReader(lake) as leitor:
+        antes = leitor.snapshots()
+    _, leu, _ = _rodar(monkeypatch, sem_servidor, fonte, None, lake=lake)
+    assert not (sem_servidor / "lake").exists()
+    with sus.LakeReader(lake) as leitor:
+        assert leitor.snapshots() == antes, "the notebook wrote in the lake it was given"
+
+    for passos in ("passos_sih_sim", "passos_sim_nv", "passos_nv_sih", "passos_sim_sia"):
+        assert leu[passos].equals(baixou[passos]), passos
+    for resumo in ("resumo_sih_sim", "resumo_sim_nv", "resumo_nv_sih", "resumo_sim_sia"):
+        assert leu[resumo] == baixou[resumo], resumo
+    # Without pairs the comparison would prove nothing. SIM -> SINASC uses the two whole
+    # files, so its passes are those of evidence/2026-09-23-colunas-e-linkage.md.
+    assert leu["passos_sim_nv"]["pares"].to_list()[:2] == [117, 23]
+    assert leu["passos_sih_sim"]["pares"].sum() > 0
+    assert leu["passos_nv_sih"]["pares"].sum() > 0
+    # The key holds the sex: without a map for the BPA-I's `sexopac`, no pair is possible.
+    assert leu["passos_sim_sia"]["pares"].sum() > 0
 
 
 def _resumo_de(contagens, validacao=95.0):

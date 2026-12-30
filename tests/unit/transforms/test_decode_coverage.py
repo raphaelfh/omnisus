@@ -937,7 +937,6 @@ def test_amp_age_unit_and_sex_stay_undecoded_without_a_def(dbc_fixture):
 @pytest.mark.parametrize(
     ("field", "published"),
     [
-        ("sexopac", {"F", "M"}),
         ("catend", {"01", "02", "03", "04", "05"}),
         ("mn_ind", {"I", "M"}),
         ("complex", {"0", "1", "2", "3"}),
@@ -948,7 +947,7 @@ def test_bpai_fields_stay_undecoded_without_a_def(dbc_fixture, field, published)
     """None of the 13 packaged TAB_SIA DEF reads BI*.DBC (APAC_Dados_Comuns.DEF, packaged
     for AP_NATJUR in #183, reads A?*.DBC), so no DEF binds a BPA-I field to a table. The DEF of another product (PS, SAD, PA) binding a field of
     the same or another name does not say BPA-I follows that table: BIRR2401 holds the
-    codes, and the five fields get no map."""
+    codes, and the four fields get no map. `sexopac` has one, measured (next test)."""
     masks = [
         line.upper()
         for path in Path(str(CNV / "sia")).iterdir()
@@ -965,6 +964,55 @@ def test_bpai_fields_stay_undecoded_without_a_def(dbc_fixture, field, published)
     assert "claims" not in definition["x-metadata"]
     (entry,) = [i for i in definition["x-metadata"]["issues"] if i["id"] == "bpai-sem-def"]
     assert entry["status"] == "open" and "DEF" in entry["description"]
+
+
+def _sex_by_cns(dbc_fixture, dataset: str, fixture: str, cns: str, sex: str) -> pl.DataFrame:
+    """One row per encrypted CNS published with a single sex in the file."""
+    pairs = (
+        _read(dataset, dbc_fixture(fixture))
+        .select(pl.col(cns).alias("cns"), pl.col(sex).alias("sex"))
+        .filter(pl.col("cns") != "")
+        .unique()
+    )
+    return pairs.filter(pl.len().over("cns") == 1)
+
+
+def test_bpai_sex_map_is_measured_against_the_labelled_sia_families(dbc_fixture):
+    """#361: no DEF binds the BPA-I's SEXOPAC to SEXO.CNV, so the map is measured. The
+    encrypted CNS names the same person in every SIA family (evidence/2026-09-23-linkage-
+    ampliado.md): in RR 2024-01 the BPA-I gives the sex that the RAAS and five APAC, which
+    their DEF binds to SEXO.CNV, give to the same CNS in 1,015 of 1,030 comparisons."""
+    bpai = _sex_by_cns(
+        dbc_fixture, "sia_bpa_individualizado", "sia_bi_rr_2024_01_mini", "cns_pac", "sexopac"
+    )
+    found = {}
+    for dataset, fixture, cns, sex in (
+        ("sia_psicossocial", "sia_ps_rr_2024_01_mini", "cns_pac", "sexopac"),
+        ("sia_apac_medicamentos", "sia_am_rr_2024_01_mini", "ap_cnspcn", "ap_sexo"),
+        ("sia_apac_tratamento_dialitico", "sia_atd_rr_2024_01_mini", "ap_cnspcn", "ap_sexo"),
+        ("sia_apac_quimioterapia", "sia_aq_rr_2024_01_mini", "ap_cnspcn", "ap_sexo"),
+        ("sia_apac_laudos_diversos", "sia_ad_rr_2024_01_mini", "ap_cnspcn", "ap_sexo"),
+        ("sia_apac_fistula_arteriovenosa", "sia_acf_rr_2024_01_mini", "ap_cnspcn", "ap_sexo"),
+    ):
+        labels = load_dicionario(dataset).field_def(sex)["x-decode"]
+        assert (labels["F"], labels["M"]) == ("Feminino", "Masculino"), dataset
+        both = bpai.join(_sex_by_cns(dbc_fixture, dataset, fixture, cns, sex), on="cns")
+        found[dataset] = (both.filter(pl.col("sex") == pl.col("sex_right")).height, both.height)
+    assert found == {
+        "sia_psicossocial": (53, 56),
+        "sia_apac_medicamentos": (308, 311),
+        "sia_apac_tratamento_dialitico": (302, 305),
+        "sia_apac_quimioterapia": (2, 2),
+        "sia_apac_laudos_diversos": (332, 338),
+        "sia_apac_fistula_arteriovenosa": (18, 18),
+    }
+    definition = load_dicionario("sia_bpa_individualizado").field_def("sexopac")
+    assert definition["x-decode"] == {"F": "Feminino", "M": "Masculino"}
+    (claim,) = definition["x-metadata"]["claims"]
+    assert (claim["method"], claim["status"]) == ("fixture-measure", "unreviewed")
+    (entry,) = definition["x-metadata"]["issues"]
+    assert (entry["id"], entry["status"]) == ("bpai-sem-def", "open")
+    assert "1.015 de 1.030" in entry["description"]
 
 
 @pytest.mark.parametrize(

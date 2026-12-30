@@ -17,12 +17,14 @@ app = marimo.App(width="medium", app_title="Linkage entre as bases")
 
 @app.cell
 def _():
+    import os
+
     import marimo as mo
     import polars as pl
 
     import omnisus as sus
 
-    return mo, sus, pl
+    return mo, os, sus, pl
 
 
 @app.cell(hide_code=True)
@@ -51,7 +53,9 @@ def _(mo):
 
     **Abrir este notebook não baixa nada.** Mude `EXECUTAR = False` para `True`
     na célula abaixo. O download de RR 2022 tem cerca de 63 MB, quase a metade
-    em arquivos nacionais (subconjuntos do SIM e SINAN).
+    em arquivos nacionais (subconjuntos do SIM e SINAN). Com um lake que já tem
+    essas bases, passe o target dele em `--lake` ou em `$OMNISUS_LINKAGE_LAKE`:
+    o notebook lê do lake e não pergunta nada ao servidor.
 
     Num estado grande, algumas bases não cabem na memória de um computador
     comum (o relatório diz quais). `PULAR` lista as que ficam de fora; as
@@ -62,7 +66,7 @@ def _(mo):
 
 
 @app.cell
-def _(mo):
+def _(mo, os):
     # Parâmetros: edite e reexecute. O lake é o dos outros notebooks: data/raw/
     # (ou $OMNISUS_DATA_DIR).
     UF = "RR"
@@ -74,7 +78,10 @@ def _(mo):
     # não podem ser puladas.
     PULAR = set()
     executar = EXECUTAR or bool(mo.cli_args().get("executar"))
-    return ANO, PULAR, UF, executar
+    # Lake já carregado (target DuckLake, "ducklake:<arquivo>"): lê dele, sem baixar.
+    # None baixa do DATASUS para o lake padrão.
+    LAKE = mo.cli_args().get("lake") or os.environ.get("OMNISUS_LINKAGE_LAKE")
+    return ANO, LAKE, PULAR, UF, executar
 
 
 @app.cell(hide_code=True)
@@ -97,7 +104,7 @@ def _(mo):
 
 
 @app.cell
-def _(ANO, PULAR, UF, executar, mo, sus):
+def _(ANO, LAKE, PULAR, UF, executar, mo, sus):
     mo.stop(not executar, mo.md("Defina `EXECUTAR = True` na célula de parâmetros."))
     SUBCONJUNTOS_SIM = [
         "sim_obitos_fetais",
@@ -133,20 +140,33 @@ def _(ANO, PULAR, UF, executar, mo, sus):
         "cnes_estabelecimentos",
     ]
 
+    if LAKE is not None:
+        with sus.LakeReader(LAKE) as _lake:
+            no_lake = {(p["dataset"], p["scope"]) for p in _lake.publications() if p["active"]}
+
     def publicado(base, ano):
-        """Escopos que o servidor lista agora para a UF (ou o Brasil) e o ano."""
-        return sus.available(base, years=[ano], ufs=None if base in NACIONAIS else [UF])
+        """Escopos da UF (ou do Brasil) no ano: os que o servidor lista agora ou,
+        com `LAKE`, os que o lake tem."""
+        uf = None if base in NACIONAIS else UF
+        if LAKE is None:
+            return sus.available(base, years=[ano], ufs=None if uf is None else [uf])
+        return sorted(
+            (e for b, e in no_lake if b == base and e.ano == ano and e.uf == uf),
+            key=lambda e: e.mes or 0,
+        )
 
     def carregar(base, escopos):
         meses = sorted({escopo.mes for escopo in escopos if escopo.mes is not None})
         if base == "cnes_estabelecimentos":
             meses = [12]  # uma foto do cadastro basta
-        return sus.load(
-            base,
+        pedido = dict(
             years=sorted({escopo.ano for escopo in escopos}),
             ufs=None if base in NACIONAIS else [UF],
             months=meses or None,
         )
+        if LAKE is None:
+            return sus.load(base, **pedido)
+        return sus.read(base, **pedido, target=LAKE)
 
     RD_SEGUINTE = "sih_aih_reduzida (ano seguinte)"
     publicados = {base: publicado(base, ANO) for base in POR_UF + NACIONAIS}
@@ -160,7 +180,9 @@ def _(ANO, PULAR, UF, executar, mo, sus):
     mo.stop(
         bool(faltam),
         mo.md(
-            f"Este notebook precisa de SIM, SINASC e SIH RD de {UF} {ANO}. Faltam: "
+            f"Este notebook precisa de SIM, SINASC e SIH RD de {UF} {ANO}. Faltam"
+            + ("" if LAKE is None else " no lake")
+            + ": "
             + ", ".join(f"`{base}`" for base in faltam)
             + ". Tire-as de `PULAR`, ou escolha uma UF e um ano em que o DATASUS"
             " publique as três."
@@ -182,14 +204,17 @@ def _(ANO, PULAR, UF, executar, mo, sus):
 
 
 @app.cell
-def _(bases, pl, publicados, rd_seguinte):
+def _(LAKE, bases, pl, publicados, rd_seguinte):
     def carregada(base):
         return rd_seguinte if base.endswith("(ano seguinte)") else bases.get(base)
 
     def situacao(base, escopos):
+        # Sem o servidor não há evidência de "não publicada" (AGENTS.md regra 1).
         if carregada(base) is not None:
-            return "baixada"
-        return "pulada (PULAR)" if escopos else "não publicada"
+            return "baixada" if LAKE is None else "lida do lake"
+        if escopos:
+            return "pulada (PULAR)"
+        return "não publicada" if LAKE is None else "fora do lake"
 
     pl.DataFrame(
         [
@@ -509,7 +534,9 @@ def _(mo):
     código; a primeira letra do rótulo (`M`/`F`) vira a variável comum. O que o
     dicionário rotula como ignorado (ou "Não exigido") vira nulo e não entra no
     linkage. Bases cujo dicionário não rotula o sexo (AIH rejeitada,
-    subconjuntos do SIM, BPA-I) ficam fora desta tabela: nelas o sexo não é usado.
+    subconjuntos do SIM) ficam fora desta tabela: nelas o sexo não é usado. No
+    BPA-I o rótulo foi medido, não lido num documento (issue `bpai-sem-def` do
+    dicionário).
     """)
     return
 
@@ -1116,17 +1143,19 @@ def ferramentas_de_linkage(pl):
 def _(mo):
     mo.md(r"""
     Para comparar diagnósticos entre bases, o capítulo da CID-10 de cada código.
-    A tabela `aux_cid10` vem dentro da biblioteca (sem rede) e é gravada no lake.
+    A tabela `aux_cid10` vem dentro da biblioteca (sem rede). Se o lake já a tem, é só
+    lida; se não, é gravada nele.
     """)
     return
 
 
 @app.cell
-def _(executar, mo, sus, pl):
+def _(LAKE, executar, mo, sus, pl):
     mo.stop(not executar)
-    with sus.Lake.local() as lake:
-        lake.bootstrap_auxiliares()
-    with sus.LakeReader() as leitor:
+    with sus.Lake.local(LAKE) as lake:
+        if "aux_cid10" not in lake.tables():
+            lake.bootstrap_auxiliares()
+    with sus.LakeReader(LAKE) as leitor:
         cid10 = (
             leitor.connect()
             .sql(f"SELECT codigo, descricao, capitulo FROM {leitor.alias}.aux_cid10")
@@ -1946,9 +1975,11 @@ def _(
         ("BPA-I", pessoas_sia) if pessoas_sia is not None else ("RAAS psicossocial", pessoas_ps)
     )
     _nome = f"SIA: CNS em outra família → CNS do {_nome_ref}"
-    if _ref is None:
-        resumo_cns = nao_executado(_nome, "BPA-I e RAAS puladas")
-        saida_cns = mo.md("Sem família de referência nesta execução.")
+    # A outra família: uma APAC ou, com o BPA-I de referência, a RAAS.
+    _tem_outra = bool(pessoas_apac) or (pessoas_sia is not None and pessoas_ps is not None)
+    if _ref is None or not _tem_outra:
+        resumo_cns = nao_executado(_nome, "menos de duas famílias do SIA")
+        saida_cns = mo.md("Menos de duas famílias do SIA nesta execução: nada a comparar.")
     else:
 
         def _uma_linha_por_cns(pessoas):
@@ -2071,7 +2102,7 @@ def _(
     ]
     resumos_sia_sim_sih, _saidas = [], []
     for _nome, _a, _b, _condicao, _texto in _ligacoes:
-        if _a is None:
+        if _a is None or _b is None:
             resumos_sia_sim_sih.append(nao_executado(_nome, "base pulada ou não publicada"))
             continue
         _pares, _passos = ligar_em_passos(_a, _b, [["nasc", "sexo", "mun"]])
