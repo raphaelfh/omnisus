@@ -38,6 +38,55 @@
   with their packaged members. The new `Producao_Ambulatorial.DEF` adds a line
   for `PA_VL_CRD`. The packaged DEF keeps its original provenance (#351).
 
+- The six SINAN dictionaries (`sinan_chagas` 1.5.0, `sinan_dengue` 1.2.0,
+  `sinan_dengue_2000_2012` 1.2.0, `sinan_dengue_2013` 1.2.0, `sinan_hanseniase` 1.7.0 and
+  `sinan_tuberculose` 1.3.0) describe the fields of the individual notification: 42 of the
+  43 common fields take the description of `DIC_DADOS_Notificacao_Individual_v5.pdf`
+  (`sinan-b3e0561c7a2d`), each with a `/field/description` claim citing the page, reviewed
+  by a person. Among them `dt_digita` (the first typing of the notification, not updated
+  when it changes), `sem_not` and `nu_ano` (filled by the system from the notification
+  date), the six `dt_trans*` (transfer to the level above, by level) and `nduplic_n`.
+  `ano_nasc` stays without one: the dictionary has the date of birth, which the public
+  files do not carry. `scripts/metadados/sinan_bloco_comum.yaml` holds each description
+  once, with `fonte_descricao`; `gerar_sinan.py` writes the claim, and an `agravo` entry
+  without a description keeps the common one.
+
+- **`sinan_tuberculose` 1.4.0 — 62 of the 63 fields of the disease gain a description.**
+  The columns TUBEBR publishes beyond the common block of the notification had none. The
+  43 the Sinan Net tuberculosis dictionary of 23/07/2020 lists (type of entry, special
+  populations, associated conditions, exams, directly observed treatment, contacts,
+  outcome and transfer) carry its text, and 18 of the earlier form (the drugs of the
+  regimen, the outcome at the 9th and 12th month, the tuberculin test, the second
+  extrapulmonary site) carry that of the Sinan NET 4.0 dictionary; each is written in the
+  `agravo.sinan_tuberculose` section of `sinan_bloco_comum.yaml` with the page, and has a
+  `/field/description` claim reviewed by a person. The follow-up fields open with "Campo
+  de acompanhamento do caso": the monthly follow-up bulletin feeds them, not the
+  notification form. Seven descriptions also cite the filling instructions of the form,
+  which `fonte_descricao` now accepts as a second source. The 4.0 dictionary, the
+  instructions, the follow-up screen and the Guia de Vigilância em Saúde, 7th edition,
+  enter the sources registry. The dataset page gains three caveats: follow-up fields and
+  the exams the bulletin updates hold the state of the case when the file was generated;
+  the file mixes fields and code lists of two versions of the form (the change came with
+  Sinan NET 5.0, in 2015); and the 4.0 dictionary labels four drug columns with another
+  drug's name. The date of diagnosis (`dt_diag`) takes its text from item 7 of the
+  filling instructions; `tpuninot` stays without a description.
+
+- **`sinan_tuberculose` 1.5.0 — the type of entry and the outcome are defined code by code.**
+  `tratamento` and `situa_ence` listed their codes without saying what each means. Their
+  descriptions now carry the definitions of the Manual de Recomendações para o Controle da
+  Tuberculose no Brasil (2nd edition, 2019, section 10.2), cited beside the dictionary:
+  cure, default (30 days of medicine or more, then 30 consecutive days or more without
+  it), primary default, death from tuberculosis and from other causes, transfer, change
+  of diagnosis, drug-resistant tuberculosis, change of regimen and failure; and new case,
+  relapse, return after default, transfer and post-mortem. The dataset page replaces "no
+  page says a transfer opens a new notification" with what the manual says: the unit that
+  receives the patient notifies again, and the linkage routine later merges the two
+  records. It gains four caveats: a person can hold more than one row, and one kind of
+  duplicate is never linked; recent years are still open by the closing deadlines (nine
+  and fifteen months); outcomes 7, 8 and 9 continue in SITE-TB; and for people deprived
+  of liberty the municipality of residence is the prison's. The manual enters the sources
+  registry.
+
 ## v0.5.51 — 2026-12-24
 
 ### Research
