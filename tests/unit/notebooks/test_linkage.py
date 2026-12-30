@@ -135,8 +135,8 @@ def test_linkage_finds_the_same_pairs_from_the_server_and_from_the_lake(
 ):
     """#361: the whole notebook runs on real files of RR 2022 that link: SIM (DORR2022),
     SINASC (DNRR2022), SIH RD (RDRR2212) and BPA-I (BIRR2201). The first run downloads them;
-    the second reads the lake the first one wrote, with the server out, and every pass of
-    the cascades finds the same pairs."""
+    the second reads the lake the first one wrote, with the server out, writes nothing in
+    it, and every pass of the cascades finds the same pairs."""
     from omnisus.sources._base import ScopeKey
 
     ano = ScopeKey(uf="RR", ano=2022)
@@ -159,8 +159,12 @@ def test_linkage_finds_the_same_pairs_from_the_server_and_from_the_lake(
     assert len(baixados) == 4
 
     lake = f"ducklake:{com_servidor / 'lake' / 'omnisus.ducklake'}"
+    with sus.LakeReader(lake) as leitor:
+        antes = leitor.snapshots()
     _, leu, _ = _rodar(monkeypatch, sem_servidor, fonte, None, lake=lake)
     assert not (sem_servidor / "lake").exists()
+    with sus.LakeReader(lake) as leitor:
+        assert leitor.snapshots() == antes, "the notebook wrote in the lake it was given"
 
     for passos in ("passos_sih_sim", "passos_sim_nv", "passos_nv_sih", "passos_sim_sia"):
         assert leu[passos].equals(baixou[passos]), passos
@@ -171,6 +175,8 @@ def test_linkage_finds_the_same_pairs_from_the_server_and_from_the_lake(
     assert leu["passos_sim_nv"]["pares"].to_list()[:2] == [117, 23]
     assert leu["passos_sih_sim"]["pares"].sum() > 0
     assert leu["passos_nv_sih"]["pares"].sum() > 0
+    # The key holds the sex: without a map for the BPA-I's `sexopac`, no pair is possible.
+    assert leu["passos_sim_sia"]["pares"].sum() > 0
 
 
 def _resumo_de(contagens, validacao=95.0):

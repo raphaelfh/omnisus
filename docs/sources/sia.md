@@ -196,10 +196,13 @@ DEF no `TAB_SIA.zip`, por isso não tem rótulos. Todas declaram identidade de a
   DBF reais de 2024, não do informe técnico, e muitos rótulos só repetem o nome do campo
   (`src/omnisus/data/dicionarios/sia_apac_*.yaml` e `sia_psicossocial.yaml`,
   comentário inicial e `label`).
-- No BPA-I, `sexopac`, `catend`, `mn_ind` e `complex` ficam sem rótulos, com os códigos
+- No BPA-I, `catend`, `mn_ind` e `complex` ficam sem rótulos, com os códigos
   como publicados: nenhum dos 13 DEF empacotados do `TAB_SIA.zip` lê `BI*.DBC`, e o DEF de
   outro produto não diz que o BPA-I segue a mesma tabela (issue `bpai-sem-def` de cada
   campo em `src/omnisus/data/dicionarios/sia_bpa_individualizado.yaml`).
+  - `sexopac` tem rótulo medido, não lido: em RR 2024-01, o mesmo CNS cifrado tem na RAAS
+    psicossocial e em cinco APAC, que têm tabela, o mesmo sexo do BPA-I em 1.015 de 1.030
+    comparações. A afirmação fica sem revisão e a issue `bpai-sem-def`, aberta.
 - `ap_natjur` (natureza jurídica do estabelecimento) tem rótulo em nove bases de APAC
   (AQ, AR, AM, AD, ABO, AB, AN, ACF e ATD), pela tabela `natjurc.cnv` do `TAB_SIA.zip`.
   - A natureza jurídica vem do CNES, que segue o CNPJ da Receita Federal (Informe SIASUS

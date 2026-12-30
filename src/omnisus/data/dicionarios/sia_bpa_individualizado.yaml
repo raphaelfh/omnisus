@@ -4,7 +4,7 @@ profile: tabular-data-resource
 # latin-1 e OBRIGATORIO: o CNS cifrado usa bytes 0x7B-0x84 e 0x81 e
 # indefinido em cp1252 (UnicodeDecodeError). Medido em BIAC2401/BIRR2401.
 encoding: latin-1
-x-version: "0.10.2"
+x-version: "0.11.0"
 schema:
   fields:
     # ========================================================================
@@ -207,11 +207,26 @@ schema:
     - name: sexopac
       type: string
       label: Sexo do paciente
+      x-decode:
+        F: Feminino
+        M: Masculino
       x-metadata:
+        claims:
+        - target: /field/codes
+          value_sha256: 6eab565168350f5300145e68782054742d360e0ddfce51964dc7e8bf4fa63707
+          status: unreviewed
+          checked_at: '2026-12-29'
+          method: fixture-measure
+          reviewer: null
+          evidence:
+          - source_id: sia-tab-e5812b51d802
+            pages: []
+            locator: 'RAAS_Psicossocial.def, linhas 55-57, e Atencao_Domiciliar.def, linhas 58-60: SEXOPAC, 1, CNV/SEXO.CNV (o TAB_SIA não traz DEF do BPA-I)'
+          note: 'Medido, não lido (issue bpai-sem-def). O CNS cifrado identifica a mesma pessoa nas famílias do SIA: em RR 2024-01, o SEXOPAC do BPA-I é igual ao sexo publicado na RAAS psicossocial e em cinco APAC, que o SEXO.CNV rotula, em 1.015 de 1.030 comparações.'
         issues:
         - id: bpai-sem-def
           status: open
-          description: 'Sem mapa: o TAB_SIA (e5812b51d802) não tem DEF do BPA-I; nenhum dos 12 DEF empacotados lê BI*.DBC. RAAS_Psicossocial.def (linhas 55-57, PS*.dbc) e Atencao_Domiciliar.def (linhas 58-60, sad*.dbc) ligam SEXOPAC a CNV/SEXO.CNV, o que não diz que o BPA-I segue essa tabela. O Informe Técnico SIASUS 2019-07 (p. 17, leiaute BIUFAAMM.DBF) traz "SEXOPAC CHAR (1) Sexo do paciente". O mapa anterior, ''M'' Masculino e ''F'' Feminino, foi escrito à mão (o SEXO.CNV rotula também ''0'' e o vazio, ''Não exigido''). BIRR2401: SEXOPAC ''F'' em 7.373 linhas e ''M'' em 4.726.'
+          description: 'Mapa medido, não lido: o TAB_SIA (e5812b51d802) não tem DEF do BPA-I; nenhum dos 13 DEF empacotados lê BI*.DBC. RAAS_Psicossocial.def (linhas 55-57, PS*.dbc) e Atencao_Domiciliar.def (linhas 58-60, sad*.dbc) ligam SEXOPAC a CNV/SEXO.CNV, o que não diz que o BPA-I segue essa tabela. O Informe Técnico SIASUS 2019-07 (p. 17, leiaute BIUFAAMM.DBF) traz "SEXOPAC CHAR (1) Sexo do paciente", sem os códigos. BIRR2401: SEXOPAC ''F'' em 7.373 linhas e ''M'' em 4.726. Os mesmos CNS cifrados em PSRR2401 e em AM, ATD, AQ, AD e ACF RR 2401 têm o mesmo sexo em 1.015 de 1.030 comparações (773 pessoas). O mapa traz só ''F'' e ''M''; ''0'' e o vazio, "Não exigido" no SEXO.CNV, não aparecem no BPA-I lido. Fecha quando um documento do DATASUS ligar o campo do BPA-I à tabela.'
     - name: racacor
       type: string
       label: Raça/cor

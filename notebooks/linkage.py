@@ -534,7 +534,9 @@ def _(mo):
     código; a primeira letra do rótulo (`M`/`F`) vira a variável comum. O que o
     dicionário rotula como ignorado (ou "Não exigido") vira nulo e não entra no
     linkage. Bases cujo dicionário não rotula o sexo (AIH rejeitada,
-    subconjuntos do SIM, BPA-I) ficam fora desta tabela: nelas o sexo não é usado.
+    subconjuntos do SIM) ficam fora desta tabela: nelas o sexo não é usado. No
+    BPA-I o rótulo foi medido, não lido num documento (issue `bpai-sem-def` do
+    dicionário).
     """)
     return
 
@@ -1141,7 +1143,8 @@ def ferramentas_de_linkage(pl):
 def _(mo):
     mo.md(r"""
     Para comparar diagnósticos entre bases, o capítulo da CID-10 de cada código.
-    A tabela `aux_cid10` vem dentro da biblioteca (sem rede) e é gravada no lake.
+    A tabela `aux_cid10` vem dentro da biblioteca (sem rede). Se o lake já a tem, é só
+    lida; se não, é gravada nele.
     """)
     return
 
@@ -1150,7 +1153,8 @@ def _(mo):
 def _(LAKE, executar, mo, sus, pl):
     mo.stop(not executar)
     with sus.Lake.local(LAKE) as lake:
-        lake.bootstrap_auxiliares()
+        if "aux_cid10" not in lake.tables():
+            lake.bootstrap_auxiliares()
     with sus.LakeReader(LAKE) as leitor:
         cid10 = (
             leitor.connect()

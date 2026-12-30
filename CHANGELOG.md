@@ -19,6 +19,8 @@
 
 ### Notebooks
 
+- The CID-10 cell of `linkage.py` writes the `aux_*` tables only in a lake without
+  `aux_cid10`; before, every run rewrote them, also in the lake given in `--lake` (#361).
 - `linkage.py` reads a lake that already has its tables, without asking the server:
   pass its target in `--lake` or `$OMNISUS_LINKAGE_LAKE` (#361). Section 4.8 says that
   there is nothing to compare, instead of stopping, when the run has fewer than two SIA
@@ -26,6 +28,11 @@
 
 ### Dictionaries
 
+- `sia_bpa_individualizado` 0.11.0: `sexopac` has a map again (`F` Feminino, `M` Masculino),
+  as a `fixture-measure` claim, `unreviewed`, with the issue `bpai-sem-def` open: no DEF reads
+  `BI*.DBC` (#72), and the same encrypted CNS has the same sex in the RAAS and in five APAC in
+  1,015 of 1,030 comparisons (RR 2024-01). `sexopac_rotulo` comes back in `sus.label`, and
+  `linkage.py` uses the sex of the BPA-I again (#361).
 - Registered the December 2026 edition of `TAB_SIA.zip` (`sia-tab-66918dc697a1`).
   `evidence/2026-12-24-tab-sia-republicado/` compares the SIA and SIH archives
   with their packaged members. The new `Producao_Ambulatorial.DEF` adds a line
